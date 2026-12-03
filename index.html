@@ -850,6 +850,14 @@ const REQUIRED_PLAYER_NOTES = {
 const REQUIRED_CAPTIONS_MIGRATION = 'uploadedHtmlCaptions20260710v3';
 const DEFAULT_PRIZE_FUND_DESCRIPTION = 'Хочеш додати грі трохи азарту? Добровільно поповни фонд фінальної гри. Половина суми піде на призи для гравців, а інша половина — на благодійність. Переможець фінальної гри осіннього сезону 27 листопада обере, куди саме буде спрямована благодійна частина. Кожен, хто наповнить фонд, отримає електронну нагороду «Благодійник» у своєму профілі.';
 const PLAYER_AVATARS_MIGRATION = 'playerAvatars20260911v3';
+const PLAYER_FINAL_AVATARS_MIGRATION = 'playerFinalAvatars20261203v1';
+const PLAYER_FINAL_AVATAR_PATHS = Object.freeze({
+  "garbuzik": "avatars2/garbuzik-202612.webp",
+  "player_1786090445709_7d85d02223dd": "avatars2/awake-202612.webp",
+  "player_1786805983610_f37d0cb85d36a": "avatars2/min-202612.webp",
+  "player_1793371872013_d279c4cbe3b0b8": "avatars2/baliiets-202612.webp",
+  "player_1789035726956_d1944bcf44cca8": "avatars2/sheikh-202612.webp"
+});
 const PLAYER_AVATAR_PATHS = {
   hotdog:'avatars2/hotdog.png', хотдог:'avatars2/hotdog.png',
   elkashur:'avatars2/elkashur.png', елькащур:'avatars2/elkashur.png',
@@ -1022,6 +1030,14 @@ function applyMigrations(s){
     });
     migrations[PLAYER_AVATARS_MIGRATION] = true;
     s.changed = true;
+  }
+
+  if(!migrations[PLAYER_FINAL_AVATARS_MIGRATION]){
+    (s.players||[]).forEach(p=>{
+      if(Object.hasOwn(PLAYER_FINAL_AVATAR_PATHS,p.id)) p.avatar=PLAYER_FINAL_AVATAR_PATHS[p.id];
+    });
+    migrations[PLAYER_FINAL_AVATARS_MIGRATION]=true;
+    s.changed=true;
   }
 
   return s;

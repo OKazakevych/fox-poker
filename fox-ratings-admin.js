@@ -3,6 +3,9 @@
   'use strict';
   const el=id=>document.getElementById(id),panel=el('foxRatingsAdmin');
   const player=el('foxRatingPlayer'),tier=el('foxRatingTier'),score=el('foxRatingScore');
+  const quick=el('foxTailQuickDialog'),quickTier=el('foxTailQuickTier'),quickSave=el('foxTailQuickSave'),quickCancel=el('foxTailQuickCancel');
+  let quickContext=null;
+  const quickMessage=text=>{el('foxTailQuickStatus').textContent=text;};
   const scoreMessage=text=>{el('foxScoreStatus').textContent=text;};
   const titleMessage=text=>{el('foxTitleStatus').textContent=text;};
   const allowed=()=>canEditPokerSeason()&&window.clubAccounts?.canAdmin()===true;
@@ -15,15 +18,17 @@
     Object.values(appState.seasons).forEach(season=>season.players.forEach(p=>{if(validId(p.id))players.set(p.id,p.nickname);}));
     return [...players].sort((a,b)=>a[1].localeCompare(b[1],'uk'));
   }
-  function syncTitle(){
-    const original=Object.hasOwn(FOX_CLUB_TITLES,player.value)?FOX_CLUB_TITLES[player.value]:'не визначено';
-    tier.options[0].textContent='Початкове звання: '+original;
-    const value=foxTailOverride(player.value);
-    tier.value=value===null?'default':String(value);
+  function syncTitleField(field,id){
+    const original=Object.hasOwn(FOX_CLUB_TITLES,id)?FOX_CLUB_TITLES[id]:'не визначено';
+    field.options[0].textContent='Початкове звання: '+original;
+    const value=foxTailOverride(id);
+    field.value=value===null?'default':String(value);
   }
+  function syncTitle(){syncTitleField(tier,player.value);}
+  quickTier.replaceChildren(...[...tier.options].map(option=>option.cloneNode(true)));
   function refresh(){
     panel.hidden=!allowed();
-    if(panel.hidden){panel.open=false;disconnect();titleMessage('');return;}
+    if(panel.hidden){if(quick.open)quick.close();panel.open=false;disconnect();titleMessage('');return;}
     const rows=roster(),key=JSON.stringify(rows);
     if(key!==rosterKey){
       const current=player.value;
@@ -72,26 +77,62 @@
     busy=locked;
     [score,el('foxScoreFile'),...panel.querySelectorAll('#foxScoreControls button')].forEach(control=>control.disabled=locked);
   }
-  el('foxTitleForm').addEventListener('submit',async event=>{
-    event.preventDefault();
-    const id=player.value,value=tier.value==='default'?null:Number(tier.value);
-    if(!allowed()||!ids.has(id)||titleBusy||(value!==null&&(!Number.isInteger(value)||value<0||value>8)))return;
-    if(!cloudLoadedOnce||!cloudReady||!cloudConnected||cloudPending||cloudWriting){titleMessage('Спочатку дочекайся синхронізації та заверши незбережені зміни.');return;}
-    if(foxTailOverride(id)===value){titleMessage('Звання вже таке.');return;}
+  async function writeTitle(id,raw,report,base){
+    const value=raw==='default'?null:Number(raw);
+    if(!allowed()||!ids.has(id)||titleBusy||(value!==null&&(!Number.isInteger(value)||value<0||value>8)))return false;
+    if(!cloudLoadedOnce||!cloudReady||!cloudConnected||cloudPending||cloudWriting){report('Спочатку дочекайся синхронізації та заверши незбережені зміни.');return false;}
+    const current=foxTailOverride(id);
+    if(base!==undefined&&current!==base){report('Звання змінилося в іншій вкладці. Закрий і відкрий редактор ще раз.');return false;}
+    if(current===value){report('Звання вже таке.');return true;}
     titleBusy=true;
-    const button=event.currentTarget.querySelector('button');button.disabled=true;
-    const settings=appState.seasons.season3.settings;
-    const overrides={...settings.foxTailOverrides};
+    const settings=appState.seasons.season3.settings,overrides={...settings.foxTailOverrides};
     if(value===null)delete overrides[id];else overrides[id]=value;
     settings.foxTailOverrides=overrides;
-    titleMessage('Зберігаю хвостики…');
+    report('Зберігаю хвостики…');
     try{
       const ok=await saveState('Публічне звання збережено');
-      if(allowed()&&panel.open&&player.value===id){
-        syncTitle();titleMessage(ok?'Звання збережено на сервері.':'Сервер не підтвердив збереження. Перевір статус синхронізації.');
-      }
-    }catch{if(allowed()&&panel.open)titleMessage('Не вдалося зберегти звання. Перевір статус синхронізації.');}
-    finally{titleBusy=false;button.disabled=false;}
+      if(allowed()){if(player.value===id)syncTitle();report(ok?'Звання збережено на сервері.':'Сервер не підтвердив збереження. Перевір статус синхронізації.');}
+      return Boolean(ok);
+    }catch{if(allowed())report('Не вдалося зберегти звання. Перевір статус синхронізації.');return false;}
+    finally{titleBusy=false;}
+  }
+  el('foxTitleForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const id=player.value,button=event.currentTarget.querySelector('button');
+    if(titleBusy)return;
+    button.disabled=true;
+    try{await writeTitle(id,tier.value,text=>{if(allowed()&&panel.open&&player.value===id)titleMessage(text);});}
+    finally{button.disabled=false;}
+  });
+  el('leaderboardContent').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-fox-tail-player]');
+    if(!button||!allowed()||quick.open||titleBusy)return;
+    const id=button.dataset.foxTailPlayer,p=state.players.find(p=>p.id===id&&!p.hidden);
+    if(!p||!ids.has(id))return;
+    quickContext={id,base:foxTailOverride(id)};
+    el('foxTailQuickPlayer').textContent=p.nickname;
+    syncTitleField(quickTier,id);quickMessage('');
+    quick.showModal();quickTier.focus();
+  });
+  quickCancel.addEventListener('click',()=>quick.close());
+  quick.addEventListener('cancel',event=>{if(titleBusy)event.preventDefault();});
+  quick.addEventListener('close',()=>{
+    const id=quickContext?.id;
+    quickContext=null;
+    if(allowed()&&id){
+      const button=[...el('leaderboardContent').querySelectorAll('button[data-fox-tail-player]')].find(b=>b.dataset.foxTailPlayer===id);
+      button?.focus({preventScroll:true});
+    }
+  });
+  el('foxTailQuickForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!quickContext||!allowed()||titleBusy||!quick.open)return;
+    const {id,base}=quickContext;
+    quickSave.disabled=quickCancel.disabled=quickTier.disabled=true;
+    try{
+      const ok=await writeTitle(id,quickTier.value,text=>{if(quick.open)quickMessage(text);},base);
+      if(ok&&quick.open)quick.close();
+    }finally{quickSave.disabled=quickCancel.disabled=quickTier.disabled=false;}
   });
   el('foxScoreForm').addEventListener('submit',async event=>{
     event.preventDefault();

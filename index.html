@@ -116,6 +116,14 @@
     .leaderboard-wide{min-width:0}.recent-results-section{margin-top:16px}.recent-results-section .list{grid-template-columns:repeat(3,minmax(0,1fr));max-height:360px;padding-right:5px}.recent-results-section .history-card{min-width:0;overflow-wrap:anywhere}
     @media(max-width:980px){.recent-results-section .list{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:560px){.recent-results-section .list{grid-template-columns:minmax(0,1fr);max-height:340px}}
+    .fox-tail-edit-trigger{display:inline-flex;align-items:center;background:transparent;border:0;padding:0;color:inherit;cursor:pointer;max-width:100%;font:inherit;border-radius:999px}
+    .fox-tail-edit-trigger:hover .fox-club-title{border-color:var(--gold,#f6c24f)}
+    .fox-tail-edit-trigger:focus-visible{outline:2px solid var(--gold,#f6c24f);outline-offset:3px}
+    .fox-tail-edit-hint{border:1px dashed currentColor;color:var(--muted,#dbcfae);border-radius:999px;padding:3px 8px;font-size:11px}
+    #foxTailQuickDialog{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px;border:1px solid var(--line,#77613b);border-radius:18px;background:#17261f;color:var(--text,#fdf2d9);box-shadow:0 18px 60px #0009}
+    #foxTailQuickDialog::backdrop{background:#060b08b8}
+    #foxTailQuickDialog h2{margin:0;font-size:1.25rem}
+    #foxTailQuickStatus:empty{display:none}
   </style>
   <link rel="stylesheet" href="club-accounts.css?v=1">
   <link rel="stylesheet" href="club-leaderboards.css?v=1">
@@ -633,6 +641,15 @@
   <div class="sync-status local" id="syncStatus">Локальний режим · Firebase не підключено</div>
   <div class="toast" id="toast"></div>
 
+<dialog id="foxTailQuickDialog" aria-labelledby="foxTailQuickHeading">
+  <form id="foxTailQuickForm" class="form">
+    <h2 id="foxTailQuickHeading">Редагувати хвостики</h2>
+    <p id="foxTailQuickPlayer" class="muted"></p>
+    <div class="field"><label for="foxTailQuickTier">Публічне звання</label><select id="foxTailQuickTier" required autofocus></select></div>
+    <p id="foxTailQuickStatus" role="status" aria-live="polite"></p>
+    <div class="actions"><button id="foxTailQuickSave" class="btn green" type="submit">Зберегти</button><button id="foxTailQuickCancel" class="btn secondary" type="button">Скасувати</button></div>
+  </form>
+</dialog>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -1454,6 +1471,11 @@ function foxClubTitleHTML(playerId,profile=false){
   return '<span class="fox-club-title'+(elite?' is-elite':'')+'" title="Клубне звання: '+escapeHtml(label)+(foxTailOverride(playerId)!==null?' · визначено адміністратором':' · сезони 1 і 2 та осінній фінал')+'">'+FOX_CLUB_TITLE_ICON+escapeHtml(label)+'</span>';
 }
 
+function foxClubTableTitleHTML(player){
+  const badge=foxClubTitleHTML(player.id);
+  if(!canEditPokerSeason()||!window.clubAccounts?.canAdmin())return badge;
+  return '<button type="button" class="fox-tail-edit-trigger" data-fox-tail-player="'+escapeHtml(player.id)+'" aria-label="'+escapeHtml('Редагувати хвостики: '+player.nickname)+(badge?' · '+escapeHtml(foxClubTitleLabel(player.id)):'')+'" title="Редагувати хвостики">'+(badge||'<span class="fox-tail-edit-hint">＋ Хвостики</span>')+'</button>';
+}
 const FOX_AWARD_TYPES=Object.freeze({
   top5:{icon:'ТОП-5',label:'ТОП-5'},
   top10:{icon:'ТОП-10',label:'ТОП-10'},
@@ -1607,7 +1629,7 @@ function renderLeaderboard(rows,games){
       const label=row.attendanceByGame[g.name]==='absent'?'<span class="absent-mark" title="Не був на грі">×</span>':row.scoreByGame[g.name]!=null?formatPoints(row.scoreByGame[g.name]):'—';
       return `<td class="round-col league-detail-column ${classFor(g)}">${isAdmin?`<button type="button" class="result-cell-button" data-player="${escapeHtml(row.player.id)}" data-game="${escapeHtml(g.name)}" aria-label="${escapeHtml(row.player.nickname+' · '+(seasonTwo?gameLabel(g.name):g.name)+': редагувати результат')}">${label}</button>`:label}</td>`;
     }).join('');
-    return `<tr data-league-player="${escapeHtml(row.player.id)}"><td class="league-rank-column"><div class="rank ${rcls}">${rank}</div>${window.clubLeague?.movementHTML(row.player.id)||''}</td><td class="league-identity-column"><div class="player-cell"><div class="avatar-stack">${avatarHTML(row.player)}</div><div class="player-info"><a class="nickname nickname-link" href="${profileHref(row.player.id)}">${escapeHtml(row.player.nickname)}</a><div class="league-table-awards">${activeSeasonId===CURRENT_SEASON?foxClubTitleHTML(row.player.id):''}${award}</div><span class="league-mobile-games">${row.games} ігор · ${row.wins} перемог</span></div></div></td><td class="league-points-column"><div class="points">${formatPoints(row.points)}</div></td><td class="league-form-column league-detail-column">${window.clubLeague?.formHTML(row.player.id)||'—'}</td><td class="league-detail-column"><div class="progress"><span style="width:${width}%"></span></div></td>${gameCells}<td class="league-detail-column"><span class="pill">${row.games}</span></td><td class="league-detail-column"><span class="pill">${row.wins}</span></td>${seasonTwo?`<td class="league-detail-column"><span class="bounty-count${row.eliminations?'':' bounty-zero'}">${formatPoints(row.eliminations)}</span></td>`:''}<td class="league-detail-column"><a class="btn small secondary" href="${profileHref(row.player.id)}">Відкрити</a></td></tr>`;
+    return `<tr data-league-player="${escapeHtml(row.player.id)}"><td class="league-rank-column"><div class="rank ${rcls}">${rank}</div>${window.clubLeague?.movementHTML(row.player.id)||''}</td><td class="league-identity-column"><div class="player-cell"><div class="avatar-stack">${avatarHTML(row.player)}</div><div class="player-info"><a class="nickname nickname-link" href="${profileHref(row.player.id)}">${escapeHtml(row.player.nickname)}</a><div class="league-table-awards">${activeSeasonId===CURRENT_SEASON?foxClubTableTitleHTML(row.player):''}${award}</div><span class="league-mobile-games">${row.games} ігор · ${row.wins} перемог</span></div></div></td><td class="league-points-column"><div class="points">${formatPoints(row.points)}</div></td><td class="league-form-column league-detail-column">${window.clubLeague?.formHTML(row.player.id)||'—'}</td><td class="league-detail-column"><div class="progress"><span style="width:${width}%"></span></div></td>${gameCells}<td class="league-detail-column"><span class="pill">${row.games}</span></td><td class="league-detail-column"><span class="pill">${row.wins}</span></td>${seasonTwo?`<td class="league-detail-column"><span class="bounty-count${row.eliminations?'':' bounty-zero'}">${formatPoints(row.eliminations)}</span></td>`:''}<td class="league-detail-column"><a class="btn small secondary" href="${profileHref(row.player.id)}">Відкрити</a></td></tr>`;
   }).join('')}</tbody></table></div>`;
   connectLeaderboardScroll(previousScroll);
 }
@@ -1894,7 +1916,7 @@ initCloudSync();
 </script>
 <script src="club-leaderboards.js?v=20261203"></script>
 <script src="club-accounts.js?v=20261203-fox-editor"></script>
-<script src="fox-ratings-admin.js?v=1"></script>
+<script src="fox-ratings-admin.js?v=20261203-quick-tail"></script>
 <script src="fox-awards-admin.js?v=1"></script>
 </body>
 </html>

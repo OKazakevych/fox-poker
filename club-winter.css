@@ -95,3 +95,32 @@ body.club-league.winter-season{
 @media print{
   .club-league.winter-season .marquee.club-hero::before,.club-league.winter-season .marquee.club-hero::after{display:none!important}
 }
+
+/* Season 2 final achievements are permanent, independently of the selected season. */
+.club-league .s2-award-badge{
+  display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:26px;
+  min-height:25px;padding:2px 6px;border:1px solid #7e6745;border-radius:8px;
+  margin:0;color:#fff0c7;font-size:11px;font-weight:800;line-height:1.15;white-space:nowrap;
+  background:#33291d;vertical-align:middle;
+}
+.club-league .s2-award-badge.gold{background:#553d21;border-color:#cc9c59;font-size:14px}
+.club-league .s2-award-badge.silver{background:#34414b;border-color:#95a9bb;font-size:14px}
+.club-league .s2-award-badge.bronze{background:#4e3329;border-color:#b47758;font-size:14px}
+.club-league .s2-award-badge.top5{background:#3d4534;border-color:#97935f;color:#f8e4a5}
+.club-league .s2-award-badge.top10{background:#283b36;border-color:#66877a;color:#d6ede0}
+.club-league .s2-award-badge.flame{background:#482a21;border-color:#cf754f;padding:2px 4px}
+.club-league .s2-flame-icon{width:19px;height:19px;display:block}
+.club-league :is(.s2-podium-awards,.s2-final-row-awards){
+  display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 0;align-items:center;
+}
+.club-league .s2-profile-award .s2-award-badge{
+  min-width:52px;min-height:42px;font-size:13px;
+}
+.club-league .s2-profile-award .s2-award-badge:is(.gold,.silver,.bronze){font-size:24px}
+.club-league .s2-profile-award .s2-flame-icon{width:34px;height:34px}
+.club-league .profile-awards-list{display:grid;gap:10px}
+@media(max-width:440px){
+ .club-league .s2-final-row-awards .s2-award-badge{min-width:22px;min-height:22px;font-size:10px;padding:1px 4px}
+ .club-league .s2-final-row-awards .s2-award-badge:is(.gold,.silver,.bronze){font-size:12px}
+ .club-league .s2-final-row-awards .s2-flame-icon{width:16px;height:16px}
+}

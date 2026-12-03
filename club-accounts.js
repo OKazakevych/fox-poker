@@ -59,6 +59,7 @@
     if(typeof isAdmin!=='undefined')isAdmin=false;
     el('adminBox').classList.remove('open');el('adminLock').style.display='';el('adminStatus').textContent='закрито';
     if(typeof hideCellEditor==='function')hideCellEditor();
+    window.foxRatingsEditor?.refresh();
   }
   async function sessionChanged(user){
     const current=++generation;subscriptions.splice(0).forEach(stop=>stop());resetAdmin();

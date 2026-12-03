@@ -432,6 +432,21 @@
           <div class="actions"><button type="button" class="btn secondary" id="pokerChooseRecovery" onclick="document.getElementById('pokerRecoveryFile').click()">Відкрити файл резервної копії</button><button type="button" class="btn secondary" onclick="exportData()">Завантажити поточні дані</button><button type="button" class="btn green" id="pokerRetry" onclick="retryPokerSave()">Повторити збереження</button><button type="button" class="btn secondary" id="pokerExportRecovery" onclick="exportPokerRecovery()">Завантажити резервну копію</button><button type="button" class="btn secondary" id="pokerUseServer" onclick="usePokerServer()">Показати серверні дані, залишити копію</button><button type="button" class="btn green" id="pokerRestoreMissing" onclick="restoreMissingPokerGames()">Повернути відсутні ігри з копії</button></div>
           <p id="pokerRecoveryFileStatus" role="status" aria-live="polite"></p>
         </section>
+        <details id="foxAwardsAdmin" hidden>
+          <summary class="club-admin-summary">Плашки й нагороди гравців</summary>
+          <section class="club-admin-box">
+            <p class="muted">Керуй нагородами в усіх сезонах з одного місця. Однакові плашки можна додати кілька разів із різними підписами. Місця, бали й хвостики не зміняться.</p>
+            <div class="field"><label for="foxAwardPlayer">Гравець</label><select id="foxAwardPlayer"></select></div>
+            <div class="list" id="foxAwardList" aria-label="Нагороди вибраного гравця"></div>
+            <form id="foxAwardForm" class="form">
+              <h3 id="foxAwardAction">Додати нагороду</h3>
+              <div class="two"><div class="field"><label for="foxAwardKind">Плашка</label><select id="foxAwardKind"></select></div>
+              <div class="field"><label for="foxAwardReason">За що нагорода</label><input id="foxAwardReason" maxlength="120" required placeholder="Наприклад, 5 місце в регулярному Сезоні 2"></div></div>
+              <div class="actions"><button type="submit" id="foxAwardSave" class="btn green">Додати плашку</button><button type="button" id="foxAwardCancel" class="btn secondary" hidden>Скасувати редагування</button></div>
+            </form>
+            <p id="foxAwardStatus" role="status" aria-live="polite"></p>
+          </section>
+        </details>
         <details id="foxRatingsAdmin" hidden>
           <summary class="club-admin-summary">Клубний рейтинг і хвостики</summary>
           <section class="club-admin-box">
@@ -1355,11 +1370,16 @@ const SEASON_ONE_MEDALS = [
   {place:2,kind:'silver',icon:'🥈',label:'Срібна медаль'},
   {place:3,kind:'bronze',icon:'🥉',label:'Бронзова медаль'}
 ];
-function getSeasonOnePlacement(playerId){ const seasonOne=appState.seasons.season1; if(!seasonOne) return 0; const ranked=getStats(seasonOne).rows.filter(row=>row.games>0); const index=ranked.findIndex(row=>row.player.id===playerId); return index<0?0:index+1; }
+let foxAwardSeasonOne=null,foxAwardSeasonOneRanks=new Map();
+function getSeasonOnePlacement(playerId){
+  const current=appState.seasons.season1;
+  if(current!==foxAwardSeasonOne){
+    foxAwardSeasonOne=current;
+    foxAwardSeasonOneRanks=new Map(current?getStats(current).rows.filter(row=>row.games>0).map((row,i)=>[row.player.id,i+1]):[]);
+  }
+  return foxAwardSeasonOneRanks.get(playerId)||0;
+}
 function getSeasonOneMedal(playerId){ const place=getSeasonOnePlacement(playerId); return place>=1&&place<=3?SEASON_ONE_MEDALS[place-1]:null; }
-function compactSeasonAwardHTML(playerId){ const place=getSeasonOnePlacement(playerId); const medal=place>=1&&place<=3?SEASON_ONE_MEDALS[place-1]:null; if(medal) return `<span class="season-medal ${medal.kind}" title="${medal.label} · ${medal.place} місце у Сезоні 1" role="img" aria-label="${medal.label}, ${medal.place} місце у Сезоні 1">${medal.icon}</span>`; if(place>=4&&place<=5) return `<span class="season-tier top5" title="${place} місце у Сезоні 1">ТОП-5</span>`; if(place>=6&&place<=10) return `<span class="season-tier top10" title="${place} місце у Сезоні 1">ТОП-10</span>`; return ''; }
-function compactBenefactorAwardHTML(player){ return player?.benefactor?'<span class="benefactor-badge" title="Добровільний внесок до фонду фінальної гри">♥ Благодійник</span>':''; }
-
 const FINAL_FLAMING_SPADE = '<svg class="s2-flame-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#d84826" d="M17 1c2.8 6.9-2.2 7.8-1.5 12.1 2.2-1.8 3.6-4.1 3.8-7.4 3.5 2.8 4.8 6 4.2 9 1.8-.8 2.7-2.4 3-4.1 4.8 6.7 3.1 17.8-7.2 20.2C10 33 2.2 27.1 2.7 19.7c.2-4.4 3.4-8.7 7-12.7-.3 4 1.2 6.7 3 7.1C11.6 7.7 17 6.9 17 1z"/><path fill="#ffc26c" d="M16 10c2.8 4.2 1.5 7.6 4.6 8.8 2-.8 2.2-2.4 2.6-3.3 4 5.2 1.2 13.5-7.3 13.5-7.1 0-10.6-5.4-7-11.7.8 2.5 1.9 2.9 3.3 3.2-.2-4.3 2.5-5.5 3.8-10.5z"/><path fill="#382218" d="M16 14.5c-2 2.8-5 4.4-5 7 0 2.3 2.9 3.2 4.4 1.4-.1 1.5-.6 2.4-1.6 3.2h4.4c-1-.8-1.5-1.7-1.6-3.2 1.5 1.8 4.4.9 4.4-1.4 0-2.6-3-4.2-5-7z"/></svg>';
 const SEASON_TWO_FINAL_PLACEMENTS=new Map(AUTUMN_FINAL.map((row,index)=>[row[2],index+1]));
 function seasonTwoFinalAwards(place){
@@ -1375,16 +1395,6 @@ function seasonTwoFinalAwards(place){
 }
 function seasonTwoFinalAwardReason(a){
   return (a.kind==='flame'?'Суперчемпіон · ':'')+a.place+' місце в осінньому фіналі сезону 2';
-}
-function seasonTwoFinalBadgeHTML(a){
-  const reason=seasonTwoFinalAwardReason(a);
-  return '<span class="s2-award-badge '+a.kind+'" data-s2-award="'+a.kind+'" role="img" title="'+a.label+' · '+reason+'" aria-label="'+a.label+' · '+reason+'">'+a.icon+'</span>';
-}
-function compactSeasonTwoFinalHTML(place){
-  return seasonTwoFinalAwards(place).map(seasonTwoFinalBadgeHTML).join('');
-}
-function profileSeasonTwoFinalHTML(playerId){
-  return seasonTwoFinalAwards(SEASON_TWO_FINAL_PLACEMENTS.get(playerId)).map(a=>'<div class="profile-award s2-profile-award">'+seasonTwoFinalBadgeHTML(a)+'<div><strong>'+a.label+'</strong><span>'+seasonTwoFinalAwardReason(a)+'</span></div></div>').join('');
 }
 function historicalBenefactorPlayer(player){
   const archived=appState.seasons.season2?.players.find(p=>p.id===player.id);
@@ -1435,17 +1445,58 @@ function foxClubTitleHTML(playerId,profile=false){
   return '<span class="fox-club-title'+(elite?' is-elite':'')+'" title="Клубне звання: '+escapeHtml(label)+(foxTailOverride(playerId)!==null?' · визначено адміністратором':' · сезони 1 і 2 та осінній фінал')+'">'+FOX_CLUB_TITLE_ICON+escapeHtml(label)+'</span>';
 }
 
-const EL_KASHUR_SEASON_TWO_AWARD_REASON='5 місце за підсумками регулярного Сезону 2';
-function elKashurSeasonTwoBadgeHTML(playerId){
-  return playerId==='el_kashur'?'<span class="s2-award-badge top5" data-s2-regular-award="top5" title="ТОП-5 · '+EL_KASHUR_SEASON_TWO_AWARD_REASON+'" aria-label="ТОП-5 · '+EL_KASHUR_SEASON_TWO_AWARD_REASON+'">ТОП-5</span>':'';
+const FOX_AWARD_TYPES=Object.freeze({
+  top5:{icon:'ТОП-5',label:'ТОП-5'},
+  top10:{icon:'ТОП-10',label:'ТОП-10'},
+  gold:{icon:'🥇',label:'Золота медаль'},
+  silver:{icon:'🥈',label:'Срібна медаль'},
+  bronze:{icon:'🥉',label:'Бронзова медаль'},
+  flame:{icon:FINAL_FLAMING_SPADE,label:'Піка у вогні'},
+  benefactor:{icon:'♥ Благодійник',label:'Благодійник'}
+});
+function originalFoxAwards(player,finalPlace=SEASON_TWO_FINAL_PLACEMENTS.get(player.id)){
+  const place=getSeasonOnePlacement(player.id),medal=getSeasonOneMedal(player.id),out=[];
+  if(place>=1&&place<=10)out.push({id:'season1-placement',kind:medal?.kind||(place<=5?'top5':'top10'),reason:place+' місце за підсумками Сезону 1',source:'season1'});
+  if(player.id==='el_kashur')out.push({id:'season2-regular',kind:'top5',reason:'5 місце за підсумками регулярного Сезону 2',source:'season2'});
+  for(const award of seasonTwoFinalAwards(finalPlace))out.push({id:'final-'+award.kind,kind:award.kind,reason:seasonTwoFinalAwardReason(award),source:'final'});
+  if(historicalBenefactorPlayer(player)?.benefactor)out.push({id:'benefactor',kind:'benefactor',reason:'Добровільний внесок до фонду фінальної гри',source:'club'});
+  return out;
 }
-function elKashurSeasonTwoProfileAwardHTML(playerId){
-  const badge=elKashurSeasonTwoBadgeHTML(playerId);
-  return badge?'<div class="profile-award s2-profile-award">'+badge+'<div><strong>ТОП-5</strong><span>'+EL_KASHUR_SEASON_TWO_AWARD_REASON+'</span></div></div>':'';
+function foxAwardOverrides(playerId){
+  const all=appState.seasons.season3?.settings?.foxAwardOverrides;
+  const row=all&&Object.hasOwn(all,playerId)?all[playerId]:null;
+  return row&&typeof row==='object'&&!Array.isArray(row)?row:{};
 }
-function compactPlayerAwardsHTML(player){ return `${compactSeasonAwardHTML(player.id)}${elKashurSeasonTwoBadgeHTML(player.id)}${compactSeasonTwoFinalHTML(SEASON_TWO_FINAL_PLACEMENTS.get(player.id))}${compactBenefactorAwardHTML(historicalBenefactorPlayer(player))}`; }
-function profileAwardHTML(playerId){ const place=getSeasonOnePlacement(playerId); const medal=getSeasonOneMedal(playerId); if(medal) return `<div class="profile-award"><div class="profile-award-icon ${medal.kind}" aria-hidden="true">${medal.icon}</div><div><strong>${medal.label}</strong><span>${medal.place} місце · нагорода за підсумками Сезону 1</span></div></div>`; if(place>=4&&place<=5) return `<div class="profile-award"><div class="season-tier top5">ТОП-5</div><div><strong>ТОП-5 Сезону 1</strong><span>${place} місце за підсумками Сезону 1</span></div></div>`; if(place>=6&&place<=10) return `<div class="profile-award"><div class="season-tier top10">ТОП-10</div><div><strong>ТОП-10 Сезону 1</strong><span>${place} місце за підсумками Сезону 1</span></div></div>`; return '<div class="profile-no-award">За підсумками Сезону 1 гравець залишився поза першою десяткою.</div>'; }
-function profileBenefactorAwardHTML(player){ return player?.benefactor?'<div class="profile-award benefactor"><div class="profile-award-icon benefactor" aria-hidden="true">♥</div><div><strong>Благодійник</strong><span>Електронна нагорода за добровільний внесок до фонду фінальної гри</span></div></div>':''; }
+function clubFoxAwards(player,finalPlace){
+  const out=new Map(originalFoxAwards(player,finalPlace).map(a=>[a.id,a]));
+  for(const [id,raw] of Object.entries(foxAwardOverrides(player.id))){
+    if(!raw||typeof raw!=='object')continue;
+    const original=out.get(id);
+    if(!original&&!/^manual_[a-zA-Z0-9_-]{1,80}$/.test(id))continue;
+    const valid=Object.hasOwn(FOX_AWARD_TYPES,raw.kind)&&typeof raw.reason==='string'&&raw.reason.trim()&&raw.reason.length<=120;
+    if(!valid&&!original)continue;
+    out.set(id,{id,kind:valid?raw.kind:original.kind,reason:valid?raw.reason:original.reason,source:original?.source||'manual',hidden:raw.hidden===true,changed:true});
+  }
+  return [...out.values()];
+}
+function foxAwardBadgeHTML(a){
+  const type=FOX_AWARD_TYPES[a.kind],caption=escapeHtml(type.label+' · '+a.reason);
+  const css=a.kind==='benefactor'?'benefactor-badge':'s2-award-badge '+a.kind;
+  return '<span class="'+css+'" data-club-award="'+a.kind+'"'+(a.source==='final'?' data-s2-award="'+a.kind+'"':'')+' role="img" title="'+caption+'" aria-label="'+caption+'">'+type.icon+'</span>';
+}
+function compactPlayerAwardsHTML(player){
+  return clubFoxAwards(player).filter(a=>!a.hidden).map(foxAwardBadgeHTML).join('');
+}
+function profileFoxAwardsHTML(player){
+  return clubFoxAwards(player).filter(a=>!a.hidden).map(a=>'<div class="profile-award s2-profile-award">'+foxAwardBadgeHTML(a)+'<div><strong>'+FOX_AWARD_TYPES[a.kind].label+'</strong><span>'+escapeHtml(a.reason)+'</span></div></div>').join('')||'<p class="muted">Нагород поки немає.</p>';
+}
+function compactSeasonTwoFinalHTML(place,playerId){
+  if(playerId)return clubFoxAwards({id:playerId},place).filter(a=>!a.hidden&&a.source==='final').map(foxAwardBadgeHTML).join('');
+  return seasonTwoFinalAwards(place).map(a=>foxAwardBadgeHTML({...a,source:'final',reason:seasonTwoFinalAwardReason(a)})).join('');
+}
+function compactBenefactorAwardHTML(player){
+  return clubFoxAwards(player).filter(a=>!a.hidden&&a.kind==='benefactor').map(foxAwardBadgeHTML).join('');
+}
 function closeArchivedAdmin(){
   isAdmin=false;hideCellEditor();hideEditPlayerModal();
   document.getElementById('adminBox').classList.remove('open');
@@ -1464,8 +1515,8 @@ function rankedAutumnFinal(players){
 function renderAutumnFinal(){
   const final=rankedAutumnFinal(appState.seasons.season2.players);
   const nameLink=row=>row.playerId?'<a class="nickname-link" href="'+escapeHtml('#season2/final/player/'+encodeURIComponent(row.playerId))+'">'+escapeHtml(row.name)+'</a>':escapeHtml(row.name);
-  document.getElementById('seasonFinalPodium').innerHTML=final.slice(0,3).map(row=>'<article class="season-final-medal final-place-'+row.place+'">'+(row.avatar?avatarHTML(row.avatar):'<span class="season-final-suit" aria-hidden="true">'+['♠','♥','♦'][row.place-1]+'</span>')+'<div><small>'+row.place+' місце</small><strong>'+nameLink(row)+'</strong><span class="s2-podium-awards">'+compactSeasonTwoFinalHTML(row.place)+'</span></div></article>').join('');
-  document.getElementById('seasonFinalRows').innerHTML=final.map(row=>'<tr><td>'+row.place+'</td><th scope="row">'+nameLink(row)+(row.place<=10?'<span class="s2-final-row-awards">'+compactSeasonTwoFinalHTML(row.place)+'</span>':'')+'</th><td>'+(row.by?nameLink(final[row.by-1]):'—')+'</td><td>'+row.kos+'</td></tr>').join('');
+  document.getElementById('seasonFinalPodium').innerHTML=final.slice(0,3).map(row=>'<article class="season-final-medal final-place-'+row.place+'">'+(row.avatar?avatarHTML(row.avatar):'<span class="season-final-suit" aria-hidden="true">'+['♠','♥','♦'][row.place-1]+'</span>')+'<div><small>'+row.place+' місце</small><strong>'+nameLink(row)+'</strong><span class="s2-podium-awards">'+compactSeasonTwoFinalHTML(row.place,row.playerId||AUTUMN_FINAL[row.place-1][2])+'</span></div></article>').join('');
+  document.getElementById('seasonFinalRows').innerHTML=final.map(row=>'<tr><td>'+row.place+'</td><th scope="row">'+nameLink(row)+(row.place<=10?'<span class="s2-final-row-awards">'+compactSeasonTwoFinalHTML(row.place,row.playerId||AUTUMN_FINAL[row.place-1][2])+'</span>':'')+'</th><td>'+(row.by?nameLink(final[row.by-1]):'—')+'</td><td>'+row.kos+'</td></tr>').join('');
 }
 function isFinalGameRoute(){ return /^#season2\/final(?:\/player\/[^/]+)?$/.test(location.hash||''); }
 function renderFinalGamePage(rows){
@@ -1506,7 +1557,7 @@ function renderFinalGamePage(rows){
 function profileHref(playerId,seasonId=activeSeasonId){ return `#${seasonId}/player/${encodeURIComponent(playerId)}`; }
 function getProfileRoute(){ const match=(location.hash||'').match(/^#(season1|season2|season3)(\/final)?\/player\/([^/]+)$/); if(!match||match[2]&&match[1]!=='season2') return null; try{return {seasonId:match[1],playerId:decodeURIComponent(match[3])};}catch(e){return null;} }
 function syncProfileSeason(){ const route=getProfileRoute(); const pageMatch=(location.hash||'').match(/^#(season1|season2|season3)(?:\/final)?$/); const seasonId=route?.seasonId||pageMatch?.[1]; if(!seasonId||!appState.seasons[seasonId]) return; activeSeasonId=seasonId; state=appState.seasons[activeSeasonId]; localStorage.setItem(ACTIVE_SEASON_KEY,activeSeasonId); }
-function render(){ const stats=getStats(); const rows=visibleRows(stats.rows); const games=stats.games; const visibleIds=new Set(rows.map(row=>row.player.id)); const hiddenCount=state.players.length-rows.length; const leader=rows.find(row=>row.games>0)||null; const label=seasonLabel(); renderSeasonTabs(); renderGamePickers(); document.getElementById('pageTitle').textContent='Leaderboard'; document.title = `${state.settings.title||'Poker Leaderboard'} · ${label}`; document.getElementById('leaderboardTitle').textContent=`${activeSeasonId===CURRENT_SEASON?'Поточний лідерборд':'Архівний лідерборд'} · ${label}`; document.getElementById('leaderName').textContent=leader?leader.player.nickname:'—'; document.getElementById('leaderHint').textContent=leader?`${formatPoints(leader.points)} балів · ${leader.games} ігор`:`${label} ще без результатів`; document.getElementById('playersCount').textContent=rows.length; document.getElementById('playersCountHint').textContent=hiddenCount?`у таблиці · ${hiddenCount} приховано`:'учасників у таблиці'; document.getElementById('gamesCount').textContent=games.length; document.getElementById('resultsCount').textContent=state.results.filter(r=>!r.absent&&visibleIds.has(r.playerId)).length; document.getElementById('lastUpdated').textContent=state.settings.updatedAt?new Date(state.settings.updatedAt).toLocaleString('uk-UA'):'ще не оновлювалось'; document.getElementById('activeGameBadge').textContent=`Активна гра: ${state.settings.activeGame||'—'}`; document.getElementById('settingsTitle').value=state.settings.title||''; document.getElementById('settingsActiveGame').value=state.settings.activeGame||''; document.getElementById('fundAmountInput').value=Math.max(0,Number(state.settings.prizeFundTotal)||0); document.getElementById('fundDescriptionInput').value=String(state.settings.prizeFundDescription||DEFAULT_PRIZE_FUND_DESCRIPTION); document.getElementById('resultDate').value ||= todayISO(); document.getElementById('batchDate').value ||= todayISO(); renderPrizeFund(); renderChampion(leader,rows); renderTop3(rows); renderLeaderboard(rows,games); renderBountyHunter(rows); renderRecentResults(); renderSelects(); renderAdminLists(); renderBatchGrid(); renderFinalGamePage(rows); window.clubAccounts?.render();window.foxRatingsEditor?.refresh(); }
+function render(){ const stats=getStats(); const rows=visibleRows(stats.rows); const games=stats.games; const visibleIds=new Set(rows.map(row=>row.player.id)); const hiddenCount=state.players.length-rows.length; const leader=rows.find(row=>row.games>0)||null; const label=seasonLabel(); renderSeasonTabs(); renderGamePickers(); document.getElementById('pageTitle').textContent='Leaderboard'; document.title = `${state.settings.title||'Poker Leaderboard'} · ${label}`; document.getElementById('leaderboardTitle').textContent=`${activeSeasonId===CURRENT_SEASON?'Поточний лідерборд':'Архівний лідерборд'} · ${label}`; document.getElementById('leaderName').textContent=leader?leader.player.nickname:'—'; document.getElementById('leaderHint').textContent=leader?`${formatPoints(leader.points)} балів · ${leader.games} ігор`:`${label} ще без результатів`; document.getElementById('playersCount').textContent=rows.length; document.getElementById('playersCountHint').textContent=hiddenCount?`у таблиці · ${hiddenCount} приховано`:'учасників у таблиці'; document.getElementById('gamesCount').textContent=games.length; document.getElementById('resultsCount').textContent=state.results.filter(r=>!r.absent&&visibleIds.has(r.playerId)).length; document.getElementById('lastUpdated').textContent=state.settings.updatedAt?new Date(state.settings.updatedAt).toLocaleString('uk-UA'):'ще не оновлювалось'; document.getElementById('activeGameBadge').textContent=`Активна гра: ${state.settings.activeGame||'—'}`; document.getElementById('settingsTitle').value=state.settings.title||''; document.getElementById('settingsActiveGame').value=state.settings.activeGame||''; document.getElementById('fundAmountInput').value=Math.max(0,Number(state.settings.prizeFundTotal)||0); document.getElementById('fundDescriptionInput').value=String(state.settings.prizeFundDescription||DEFAULT_PRIZE_FUND_DESCRIPTION); document.getElementById('resultDate').value ||= todayISO(); document.getElementById('batchDate').value ||= todayISO(); renderPrizeFund(); renderChampion(leader,rows); renderTop3(rows); renderLeaderboard(rows,games); renderBountyHunter(rows); renderRecentResults(); renderSelects(); renderAdminLists(); renderBatchGrid(); renderFinalGamePage(rows); window.clubAccounts?.render();window.foxRatingsEditor?.refresh();window.foxAwardsEditor?.refresh(); }
 function renderPrizeFund(){ const total=Math.max(0,Number(state.settings.prizeFundTotal)||0); const half=total/2; const description=String(state.settings.prizeFundDescription||DEFAULT_PRIZE_FUND_DESCRIPTION); document.getElementById('prizeFundTotal').textContent=formatMoney(total); document.getElementById('playerPrizesAmount').textContent=formatMoney(half); document.getElementById('charityAmount').textContent=formatMoney(half); document.getElementById('prizeFundDescription').textContent=description; document.getElementById('adminFundTotal').textContent=formatMoney(total); }
 function renderChampion(leader,rows){ const second=rows.find(r=>r.games>0&&r.player.id!==leader?.player.id); document.getElementById('championAvatar').innerHTML=leader?avatarHTML(leader.player):'<div class="avatar">?</div>'; document.getElementById('championTitle').textContent=leader?leader.player.nickname:`${seasonLabel()} стартує`; document.getElementById('championText').textContent=leader?`${formatPoints(leader.points)} балів. Відрив від другого місця: ${formatPoints(leader.points-(second?.points||0))}.`:`${rows.length?`Усі ${rows.length} видимих гравців готові до першої гри.`:'Усі гравці приховані в адмін-панелі.'}`; }
 function renderTop3(rows){
@@ -1605,7 +1656,7 @@ function updateBatchScoringPreview(){
   status.className=`batch-scoring-status ${scored.warning?'warn':'ok'}`;
   status.textContent=scored.warning||`${scored.playerCount} учасників · ${scored.totalEliminations} вибивань · бали готові до збереження.`;
 }
-function loginAdmin(){ if(activeSeasonId!==CURRENT_SEASON){location.hash='#'+CURRENT_SEASON;return;} if(!window.clubAccounts?.canAdmin()){ location.hash='#account'; toast('Увійди у підтверджений акаунт адміністратора'); return; } isAdmin=true; document.getElementById('adminBox').classList.add('open'); document.getElementById('adminLock').style.display='none'; document.getElementById('adminStatus').textContent='відкрито · акаунт адміністратора'; renderLeaderboard(visibleRows(getStats().rows),gameOrder()); window.foxRatingsEditor?.refresh(); toast('Адмін-панель відкрита · натисни клітинку результату'); }
+function loginAdmin(){ if(activeSeasonId!==CURRENT_SEASON){location.hash='#'+CURRENT_SEASON;return;} if(!window.clubAccounts?.canAdmin()){ location.hash='#account'; toast('Увійди у підтверджений акаунт адміністратора'); return; } isAdmin=true; document.getElementById('adminBox').classList.add('open'); document.getElementById('adminLock').style.display='none'; document.getElementById('adminStatus').textContent='відкрито · акаунт адміністратора'; renderLeaderboard(visibleRows(getStats().rows),gameOrder()); window.foxRatingsEditor?.refresh();window.foxAwardsEditor?.refresh(); toast('Адмін-панель відкрита · натисни клітинку результату'); }
 function scrollToAdmin(){ document.getElementById('adminSection').scrollIntoView({behavior:'smooth',block:'start'}); }
 function switchTab(id,btn){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active')); btn.classList.add('active'); document.getElementById(id).classList.add('active'); }
 function addPlayer(e){ e.preventDefault(); if(!canEditPokerSeason())return; const nickname=document.getElementById('playerNickname').value.trim(); if(!nickname) return; if(state.players.some(p=>p.nickname.toLowerCase()===nickname.toLowerCase())) return toast('Такий нікнейм уже є'); delete state.settings.emptyRoster; state.players.push({id:uid('player'),nickname,color:document.getElementById('playerColor').value,avatar:document.getElementById('playerAvatar').value.trim(),note:document.getElementById('playerNote').value.trim(),hidden:false,benefactor:false,seedRank:state.players.length+1,createdAt:new Date().toISOString()}); e.target.reset(); document.getElementById('playerColor').value='#f6c24f'; saveState('Гравця додано'); }
@@ -1787,7 +1838,7 @@ function renderActiveProfile(){
     return `<tr><td>${escapeHtml(g)}</td><td><div class="points">${pointsValue}</div></td>${seasonTwo?`<td><span class="bounty-count${res&&!absent&&Number(res.eliminations)?'':' bounty-zero'}">${eliminationsValue}</span></td>`:''}<td>${placeValue}</td><td class="muted">${res?escapeHtml(res.comment||''):''}</td></tr>`;
   }).join('')}</tbody></table></div>`:'<div class="empty">У цьому сезоні результатів гравця поки немає.</div>';
   const root=document.getElementById('profileContent');
-  root.innerHTML=`<div class="modal-head"><div class="profile-top"><div class="avatar-stack">${avatarHTML(row.player)}${award}</div><div><span class="pill">${seasonLabel()}</span><h2 id="profileHeading">${escapeHtml(row.player.nickname)}</h2><div class="profile-club-title"><span class="fox-club-caption">Клубне звання</span>${foxClubTitleHTML(row.player.id,true)}</div><p>${escapeHtml(row.player.note||'Профіль гравця')}</p></div></div><button class="btn small secondary" onclick="hideProfile()">Закрити</button></div><div class="profile-stats${seasonTwo?' season2':''}"><div class="stat"><div class="label">Місце</div><div class="value">#${rank}</div></div><div class="stat"><div class="label">Бали</div><div class="value">${formatPoints(row.points)}</div></div>${seasonTwo?`<div class="stat"><div class="label">Вибивання</div><div class="value">${formatPoints(row.eliminations)}</div></div>`:''}<div class="stat"><div class="label">Ігри</div><div class="value">${row.games}</div></div><div class="stat"><div class="label">Перемоги</div><div class="value">${row.wins}</div></div></div><section class="profile-awards"><h3>Нагороди</h3><div class="profile-awards-list">${profileAwardHTML(row.player.id)}${elKashurSeasonTwoProfileAwardHTML(row.player.id)}${profileSeasonTwoFinalHTML(row.player.id)}${profileBenefactorAwardHTML(historicalBenefactorPlayer(row.player))}</div></section><div class="panel-title"><h3>Профіль ігор · ${seasonLabel()}</h3><span class="pill">Середнє: ${formatPoints(row.avg)} б.</span></div>${gameHistory}`;
+  root.innerHTML=`<div class="modal-head"><div class="profile-top"><div class="avatar-stack">${avatarHTML(row.player)}${award}</div><div><span class="pill">${seasonLabel()}</span><h2 id="profileHeading">${escapeHtml(row.player.nickname)}</h2><div class="profile-club-title"><span class="fox-club-caption">Клубне звання</span>${foxClubTitleHTML(row.player.id,true)}</div><p>${escapeHtml(row.player.note||'Профіль гравця')}</p></div></div><button class="btn small secondary" onclick="hideProfile()">Закрити</button></div><div class="profile-stats${seasonTwo?' season2':''}"><div class="stat"><div class="label">Місце</div><div class="value">#${rank}</div></div><div class="stat"><div class="label">Бали</div><div class="value">${formatPoints(row.points)}</div></div>${seasonTwo?`<div class="stat"><div class="label">Вибивання</div><div class="value">${formatPoints(row.eliminations)}</div></div>`:''}<div class="stat"><div class="label">Ігри</div><div class="value">${row.games}</div></div><div class="stat"><div class="label">Перемоги</div><div class="value">${row.wins}</div></div></div><section class="profile-awards"><h3>Нагороди</h3><div class="profile-awards-list">${profileFoxAwardsHTML(row.player)}</div></section><div class="panel-title"><h3>Профіль ігор · ${seasonLabel()}</h3><span class="pill">Середнє: ${formatPoints(row.avg)} б.</span></div>${gameHistory}`;
   window.clubLeague?.enhanceProfile(row);
   modal.classList.add('show');
 }
@@ -1829,5 +1880,6 @@ initCloudSync();
 <script src="club-leaderboards.js?v=20261203"></script>
 <script src="club-accounts.js?v=20261203-fox-editor"></script>
 <script src="fox-ratings-admin.js?v=1"></script>
+<script src="fox-awards-admin.js?v=1"></script>
 </body>
 </html>

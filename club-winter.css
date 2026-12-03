@@ -42,3 +42,56 @@ body.club-league.winter-season{--bg:#101c1d;--surface:#1b2b2b;--surface-raised:#
   .club-league .season-final-table .nickname-link{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.club-league.winter-season :is(.season-tab,.btn,.deck-card){transition:none!important}}
+
+
+/* Holiday decor belongs to the active winter season only. No animation or extra panels. */
+body.club-league.winter-season{
+  --bg:#14201a;--surface:#1d2b23;--surface-raised:#28362c;--text:#fff3db;
+  --muted:#d6cbb5;--line:#505c48;--emerald:#bcd8b5;--emerald-deep:#385a42;
+  --gold:#efcc82;--burgundy:#eba99b;
+  background:radial-gradient(ellipse at 83% 4%,#294633 0,transparent 38rem),
+    radial-gradient(ellipse at 2% 17%,#46292b 0,transparent 31rem),#111c16;
+}
+.club-league.winter-season .marquee.club-hero{
+  display:grid;position:relative;isolation:isolate;overflow:hidden;margin:0 0 18px;
+  min-height:195px;padding:52px clamp(18px,4vw,52px) 26px;gap:32px;
+  border:1px solid #846b46;border-radius:22px;
+  background:radial-gradient(ellipse at 90% 0%,#45543a55,transparent 60%),
+    linear-gradient(124deg,#362926 0%,#202c22 53%,#19291f 100%);
+  box-shadow:0 18px 36px #10130f45;
+}
+.club-league.winter-season .marquee.club-hero::before{
+  content:"";display:block;position:absolute;inset:0 0 auto;width:auto;height:51px;
+  z-index:0;border:0;border-radius:0;pointer-events:none;mask-image:none;opacity:1;
+  background:url("assets/fox-holiday-garland.svg") center -3px / 288px auto repeat-x;
+}
+.club-league.winter-season .marquee.club-hero::after{
+  content:"";display:block;position:absolute;inset:0 0 auto auto;
+  width:min(48%,430px);height:100%;z-index:0;pointer-events:none;
+  border:0;border-radius:0;background:url("assets/fox-holiday-ornaments.svg") right top / contain no-repeat;
+}
+.club-league.winter-season .club-hero-copy,.club-league.winter-season .club-hero-aside{z-index:1}
+.club-league.winter-season .club-hero-aside{padding-right:clamp(22px,8.5vw,115px)}
+.club-league.winter-season .club-hero-kicker{color:#f2cc83}
+.club-league.winter-season .club-hero-kicker::before{background:#f2cc83}
+.club-league.winter-season .club-hero h1{text-shadow:0 2px 10px #180f0b75}
+.club-league.winter-season .season-banner{
+  background:linear-gradient(110deg,#283d2d,#2e3128 64%,#4b302f);border-color:#856b49;
+}
+.club-league.winter-season .season-tab.active{
+  border-color:#ffe3a6;background:linear-gradient(125deg,#f5d598,#dca95e);color:#312315;
+}
+.club-league.winter-season .season-tab.active small{background:#4f3422;color:#fff1cc}
+@media(max-width:740px){
+  .club-league.winter-season .marquee.club-hero{gap:14px;padding-inline:20px}
+  .club-league.winter-season .club-hero-aside{padding-right:40px}
+}
+@media(max-width:600px){
+  .club-league.winter-season .marquee.club-hero{display:block;min-height:0;margin-bottom:12px;padding:39px 15px 17px;border-radius:16px}
+  .club-league.winter-season .marquee.club-hero::before{height:38px;background-size:222px auto;background-position:center -5px}
+  .club-league.winter-season .marquee.club-hero::after{width:145px;right:-19px;top:0;height:104px;opacity:.92}
+  .club-league.winter-season .club-hero h1{max-width:100%;font-size:clamp(35px,8.5vw,46px)}
+}
+@media print{
+  .club-league.winter-season .marquee.club-hero::before,.club-league.winter-season .marquee.club-hero::after{display:none!important}
+}

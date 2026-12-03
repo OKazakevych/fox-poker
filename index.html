@@ -1382,16 +1382,25 @@ function getSeasonOnePlacement(playerId){
 function getSeasonOneMedal(playerId){ const place=getSeasonOnePlacement(playerId); return place>=1&&place<=3?SEASON_ONE_MEDALS[place-1]:null; }
 const FINAL_FLAMING_SPADE = '<svg class="s2-flame-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#d84826" d="M17 1c2.8 6.9-2.2 7.8-1.5 12.1 2.2-1.8 3.6-4.1 3.8-7.4 3.5 2.8 4.8 6 4.2 9 1.8-.8 2.7-2.4 3-4.1 4.8 6.7 3.1 17.8-7.2 20.2C10 33 2.2 27.1 2.7 19.7c.2-4.4 3.4-8.7 7-12.7-.3 4 1.2 6.7 3 7.1C11.6 7.7 17 6.9 17 1z"/><path fill="#ffc26c" d="M16 10c2.8 4.2 1.5 7.6 4.6 8.8 2-.8 2.2-2.4 2.6-3.3 4 5.2 1.2 13.5-7.3 13.5-7.1 0-10.6-5.4-7-11.7.8 2.5 1.9 2.9 3.3 3.2-.2-4.3 2.5-5.5 3.8-10.5z"/><path fill="#382218" d="M16 14.5c-2 2.8-5 4.4-5 7 0 2.3 2.9 3.2 4.4 1.4-.1 1.5-.6 2.4-1.6 3.2h4.4c-1-.8-1.5-1.7-1.6-3.2 1.5 1.8 4.4.9 4.4-1.4 0-2.6-3-4.2-5-7z"/></svg>';
 const SEASON_TWO_FINAL_PLACEMENTS=new Map(AUTUMN_FINAL.map((row,index)=>[row[2],index+1]));
+// Award placements are the confirmed regular-season standings, not the autumn final.
+const SEASON_TWO_STANDINGS_AWARD_PLACEMENTS=new Map([
+  "player_1786090445709_7d85d02223dd", // 1. Awake
+  "player_1785511914029_59196e9b09eea", // 2. Rafudzima
+  "player_1784300641152_af8a3b17edfc68", // 3. NIKON
+  "impulse", // 4. Impulse
+  "el_kashur", // 5. EL Kashur
+  "natali", // 6. Natali
+  "player_1791474894608_d9ca0836d50bb8", // 7. IGREK
+  "player_1789035726956_d1944bcf44cca8", // 8. Sheikh
+  "garbuzik", // 9. Garbuzik
+  "player_1786090432732_b24438759e23c8", // 10. Snickers
+].map((id,index)=>[id,index+1]));
+// Awake's gold was already entered by the admin. Reuse its identity, never add a duplicate.
+const SEASON_TWO_STANDINGS_EXISTING_IDS=new Map([
+  ['player_1786090445709_7d85d02223dd','manual_1796336793733_bcde2fc540416']
+]);
 function seasonTwoFinalAwards(place){
-  if(place>=1&&place<=3){
-    const medal=SEASON_ONE_MEDALS[place-1];
-    const awards=[{kind:medal.kind,icon:medal.icon,label:medal.label,place}];
-    if(place===1) awards.push({kind:'flame',icon:FINAL_FLAMING_SPADE,label:'Піка у вогні',place});
-    return awards;
-  }
-  if(place>=4&&place<=5) return [{kind:'top5',icon:'ТОП-5',label:'ТОП-5',place}];
-  if(place>=6&&place<=10) return [{kind:'top10',icon:'ТОП-10',label:'ТОП-10',place}];
-  return [];
+  return place===1?[{kind:'flame',icon:FINAL_FLAMING_SPADE,label:'Піка у вогні',place}]:[];
 }
 function seasonTwoFinalAwardReason(a){
   return (a.kind==='flame'?'Суперчемпіон · ':'')+a.place+' місце в осінньому фіналі сезону 2';
@@ -1457,7 +1466,13 @@ const FOX_AWARD_TYPES=Object.freeze({
 function originalFoxAwards(player,finalPlace=SEASON_TWO_FINAL_PLACEMENTS.get(player.id)){
   const place=getSeasonOnePlacement(player.id),medal=getSeasonOneMedal(player.id),out=[];
   if(place>=1&&place<=10)out.push({id:'season1-placement',kind:medal?.kind||(place<=5?'top5':'top10'),reason:place+' місце за підсумками Сезону 1',source:'season1'});
-  if(player.id==='el_kashur')out.push({id:'season2-regular',kind:'top5',reason:'5 місце за підсумками регулярного Сезону 2',source:'season2'});
+  const seasonTwoPlace=SEASON_TWO_STANDINGS_AWARD_PLACEMENTS.get(player.id);
+  if(seasonTwoPlace)out.push({
+    id:SEASON_TWO_STANDINGS_EXISTING_IDS.get(player.id)||'season2-standings',
+    kind:seasonTwoPlace<=3?SEASON_ONE_MEDALS[seasonTwoPlace-1].kind:seasonTwoPlace<=5?'top5':'top10',
+    reason:seasonTwoPlace+' місце за підсумками регулярного Сезону 2',
+    source:'season2'
+  });
   for(const award of seasonTwoFinalAwards(finalPlace))out.push({id:'final-'+award.kind,kind:award.kind,reason:seasonTwoFinalAwardReason(award),source:'final'});
   if(historicalBenefactorPlayer(player)?.benefactor)out.push({id:'benefactor',kind:'benefactor',reason:'Добровільний внесок до фонду фінальної гри',source:'club'});
   return out;

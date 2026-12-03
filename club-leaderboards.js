@@ -72,7 +72,7 @@
   function init(){
     el('clubBoardTournament').addEventListener('change',()=>{const current=route();if(current)location.hash=href(current.kind,el('clubBoardTournament').value);});
     el('clubBoardSearch').addEventListener('input',render);
-    el('clubBoardAdmin').addEventListener('click',()=>{location.hash='#season2';requestAnimationFrame(()=>{loginAdmin();el('clubAdminPanel').open=true;el('clubAdminPanel').scrollIntoView({behavior:'smooth'});});});
+    el('clubBoardAdmin').addEventListener('click',()=>{location.hash='#'+CURRENT_SEASON;requestAnimationFrame(()=>{loginAdmin();el('clubAdminPanel').open=true;el('clubAdminPanel').scrollIntoView({behavior:'smooth'});});});
     const top=el('clubBoardScrollTop'),bottom=el('clubBoardScrollBottom');top.addEventListener('scroll',()=>{if(bottom.scrollLeft!==top.scrollLeft)bottom.scrollLeft=top.scrollLeft;});bottom.addEventListener('scroll',()=>{if(top.scrollLeft!==bottom.scrollLeft)top.scrollLeft=bottom.scrollLeft;});
     new ResizeObserver(resizeScroll).observe(bottom);
     el('clubLeaderboardPage').addEventListener('error',event=>{if(event.target.tagName==='IMG'){const parent=event.target.parentElement;event.target.remove();parent.textContent='•';}},true);

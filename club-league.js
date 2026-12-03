@@ -63,7 +63,7 @@
     ui.derived=FoxLeagueStats.derive(state,{getStats,gameOrder,gameDetails,seasonId:activeSeasonId});
     ui.players=new Map(ui.derived.players.map(player=>[player.id,player]));
     const rows=visibleRows(getStats().rows);
-    el('leagueSeasonStatus').textContent=seasonLabel()+(activeSeasonId==='season2'?' · активний':' · архів');
+    el('leagueSeasonStatus').textContent=seasonLabel()+' · '+SEASONS[activeSeasonId].status;
     el('leagueHeroAvatars').innerHTML=rows.filter(row=>row.player.avatar).slice(0,3).map(row=>`<div class="club-hero-identity">${avatarHTML(row.player)}</div>`).join('');
     // Counts refer to games with actual played records, not future scheduled columns.
     el('gamesCount').textContent=ui.derived.totals.games;

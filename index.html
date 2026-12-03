@@ -120,7 +120,7 @@
   <link rel="stylesheet" href="club-accounts.css?v=1">
   <link rel="stylesheet" href="club-leaderboards.css?v=1">
   <link rel="stylesheet" href="club-league.css?v=20261203">
-  <link rel="stylesheet" href="club-winter.css?v=20261203-awards">
+  <link rel="stylesheet" href="club-winter.css?v=20261203-fox-tails">
 </head>
 <body class="club-league winter-season">
   <a class="league-skip-link" href="#leagueStandings">Перейти до рейтингу</a>
@@ -241,6 +241,7 @@
           <div class="league-filter-actions" role="group" aria-label="Вигляд таблиці"><button id="leagueViewCompact" class="btn small secondary" type="button" aria-pressed="false">Огляд</button><button id="leagueViewFull" class="btn small secondary" type="button" aria-pressed="true">Усі результати</button></div>
         </div>
         <p class="league-filter-status" id="leagueFilterStatus" role="status"></p>
+        <details class="fox-club-title-help"><summary>Що означають хвостики?</summary><p>Хвостики — клубне звання від 1 до 8. Більше хвостиків означає сильніші результати в клубі. Стартові звання враховують два завершені сезони й осінній фінал, але не змінюють місць чи балів поточного сезону. Потрібно щонайменше 3 ігрові вечори й 5 врахованих ігор; до цього звання формується.</p></details>
         <div id="leaderboardContent"></div>
       </main>
     </section>
@@ -1363,6 +1364,38 @@ function historicalBenefactorPlayer(player){
   return archived?.benefactor?archived:player;
 }
 
+
+/* Published titles only. The private index and its inputs are not shipped to the website. */
+const FOX_CLUB_TITLES=Object.freeze({
+  "arjom": "6 хвостиків",
+  "el_kashur": "8 хвостиків",
+  "garbuzik": "2 хвостики",
+  "hotdog": "4 хвостики",
+  "impulse": "7 хвостиків",
+  "natali": "4 хвостики",
+  "player_1783889932453_2248f5225716a8": "1 хвостик",
+  "player_1784300641152_af8a3b17edfc68": "6 хвостиків",
+  "player_1785511914029_59196e9b09eea": "8 хвостиків",
+  "player_1786090432732_b24438759e23c8": "2 хвостики",
+  "player_1786090445709_7d85d02223dd": "6 хвостиків",
+  "player_1786805983610_f37d0cb85d36a": "4 хвостики",
+  "player_1789035726956_d1944bcf44cca8": "3 хвостики",
+  "player_1789035736200_dd8ec709267478": "2 хвостики",
+  "player_1790373812842_e8c031eaccba1": "1 хвостик",
+  "player_1790373835199_c448de2c9870f8": "7 хвостиків",
+  "player_1790373861488_e0733b457c2d9": "5 хвостиків",
+  "player_1791474894608_d9ca0836d50bb8": "8 хвостиків",
+  "player_1793371872013_d279c4cbe3b0b8": "1 хвостик",
+  "valter": "5 хвостиків"
+});
+const FOX_CLUB_TITLE_ICON='<svg class="fox-title-tail" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 15c2.8.5 4.1-.2 5.2-2.5C9.6 7.2 11.3 3.7 18.4 2c-.7 1.7-.4 2.8.2 4.2-1 8-6 12.2-11.6 12.2-2.1 0-4-.8-5-3.4z"/><path fill="#fff0cc" d="M11.5 6.3c2-2.2 4.2-3.5 6.9-4.3-.7 1.7-.4 2.8.2 4.2-.2 1.4-.6 2.6-1 3.7l-1.7-1.8-1.9.5-.4-2.1z"/></svg>';
+function foxClubTitleHTML(playerId,profile=false){
+  const label=Object.hasOwn(FOX_CLUB_TITLES,playerId)?FOX_CLUB_TITLES[playerId]:'';
+  if(!label)return profile?'<span class="fox-club-title is-provisional" title="Звання з’являється після щонайменше 3 ігрових вечорів і 5 врахованих ігор.">Звання формується</span>':'';
+  const elite=/^[78] /.test(label);
+  return '<span class="fox-club-title'+(elite?' is-elite':'')+'" title="Клубне звання: '+escapeHtml(label)+' · сезони 1 і 2 та осінній фінал">'+FOX_CLUB_TITLE_ICON+escapeHtml(label)+'</span>';
+}
+
 function compactPlayerAwardsHTML(player){ return `${compactSeasonAwardHTML(player.id)}${compactSeasonTwoFinalHTML(SEASON_TWO_FINAL_PLACEMENTS.get(player.id))}${compactBenefactorAwardHTML(historicalBenefactorPlayer(player))}`; }
 function profileAwardHTML(playerId){ const place=getSeasonOnePlacement(playerId); const medal=getSeasonOneMedal(playerId); if(medal) return `<div class="profile-award"><div class="profile-award-icon ${medal.kind}" aria-hidden="true">${medal.icon}</div><div><strong>${medal.label}</strong><span>${medal.place} місце · нагорода за підсумками Сезону 1</span></div></div>`; if(place>=4&&place<=5) return `<div class="profile-award"><div class="season-tier top5">ТОП-5</div><div><strong>ТОП-5 Сезону 1</strong><span>${place} місце за підсумками Сезону 1</span></div></div>`; if(place>=6&&place<=10) return `<div class="profile-award"><div class="season-tier top10">ТОП-10</div><div><strong>ТОП-10 Сезону 1</strong><span>${place} місце за підсумками Сезону 1</span></div></div>`; return '<div class="profile-no-award">За підсумками Сезону 1 гравець залишився поза першою десяткою.</div>'; }
 function profileBenefactorAwardHTML(player){ return player?.benefactor?'<div class="profile-award benefactor"><div class="profile-award-icon benefactor" aria-hidden="true">♥</div><div><strong>Благодійник</strong><span>Електронна нагорода за добровільний внесок до фонду фінальної гри</span></div></div>':''; }
@@ -1461,7 +1494,7 @@ function renderLeaderboard(rows,games){
       const label=row.attendanceByGame[g.name]==='absent'?'<span class="absent-mark" title="Не був на грі">×</span>':row.scoreByGame[g.name]!=null?formatPoints(row.scoreByGame[g.name]):'—';
       return `<td class="round-col league-detail-column ${classFor(g)}">${isAdmin?`<button type="button" class="result-cell-button" data-player="${escapeHtml(row.player.id)}" data-game="${escapeHtml(g.name)}" aria-label="${escapeHtml(row.player.nickname+' · '+(seasonTwo?gameLabel(g.name):g.name)+': редагувати результат')}">${label}</button>`:label}</td>`;
     }).join('');
-    return `<tr data-league-player="${escapeHtml(row.player.id)}"><td class="league-rank-column"><div class="rank ${rcls}">${rank}</div>${window.clubLeague?.movementHTML(row.player.id)||''}</td><td class="league-identity-column"><div class="player-cell"><div class="avatar-stack">${avatarHTML(row.player)}</div><div class="player-info"><a class="nickname nickname-link" href="${profileHref(row.player.id)}">${escapeHtml(row.player.nickname)}</a><div class="league-table-awards">${award}</div><span class="league-mobile-games">${row.games} ігор · ${row.wins} перемог</span></div></div></td><td class="league-points-column"><div class="points">${formatPoints(row.points)}</div></td><td class="league-form-column league-detail-column">${window.clubLeague?.formHTML(row.player.id)||'—'}</td><td class="league-detail-column"><div class="progress"><span style="width:${width}%"></span></div></td>${gameCells}<td class="league-detail-column"><span class="pill">${row.games}</span></td><td class="league-detail-column"><span class="pill">${row.wins}</span></td>${seasonTwo?`<td class="league-detail-column"><span class="bounty-count${row.eliminations?'':' bounty-zero'}">${formatPoints(row.eliminations)}</span></td>`:''}<td class="league-detail-column"><a class="btn small secondary" href="${profileHref(row.player.id)}">Відкрити</a></td></tr>`;
+    return `<tr data-league-player="${escapeHtml(row.player.id)}"><td class="league-rank-column"><div class="rank ${rcls}">${rank}</div>${window.clubLeague?.movementHTML(row.player.id)||''}</td><td class="league-identity-column"><div class="player-cell"><div class="avatar-stack">${avatarHTML(row.player)}</div><div class="player-info"><a class="nickname nickname-link" href="${profileHref(row.player.id)}">${escapeHtml(row.player.nickname)}</a><div class="league-table-awards">${activeSeasonId===CURRENT_SEASON?foxClubTitleHTML(row.player.id):''}${award}</div><span class="league-mobile-games">${row.games} ігор · ${row.wins} перемог</span></div></div></td><td class="league-points-column"><div class="points">${formatPoints(row.points)}</div></td><td class="league-form-column league-detail-column">${window.clubLeague?.formHTML(row.player.id)||'—'}</td><td class="league-detail-column"><div class="progress"><span style="width:${width}%"></span></div></td>${gameCells}<td class="league-detail-column"><span class="pill">${row.games}</span></td><td class="league-detail-column"><span class="pill">${row.wins}</span></td>${seasonTwo?`<td class="league-detail-column"><span class="bounty-count${row.eliminations?'':' bounty-zero'}">${formatPoints(row.eliminations)}</span></td>`:''}<td class="league-detail-column"><a class="btn small secondary" href="${profileHref(row.player.id)}">Відкрити</a></td></tr>`;
   }).join('')}</tbody></table></div>`;
   connectLeaderboardScroll(previousScroll);
 }
@@ -1707,7 +1740,7 @@ function renderActiveProfile(){
     return `<tr><td>${escapeHtml(g)}</td><td><div class="points">${pointsValue}</div></td>${seasonTwo?`<td><span class="bounty-count${res&&!absent&&Number(res.eliminations)?'':' bounty-zero'}">${eliminationsValue}</span></td>`:''}<td>${placeValue}</td><td class="muted">${res?escapeHtml(res.comment||''):''}</td></tr>`;
   }).join('')}</tbody></table></div>`:'<div class="empty">У цьому сезоні результатів гравця поки немає.</div>';
   const root=document.getElementById('profileContent');
-  root.innerHTML=`<div class="modal-head"><div class="profile-top"><div class="avatar-stack">${avatarHTML(row.player)}${award}</div><div><span class="pill">${seasonLabel()}</span><h2 id="profileHeading">${escapeHtml(row.player.nickname)}</h2><p>${escapeHtml(row.player.note||'Профіль гравця')}</p></div></div><button class="btn small secondary" onclick="hideProfile()">Закрити</button></div><div class="profile-stats${seasonTwo?' season2':''}"><div class="stat"><div class="label">Місце</div><div class="value">#${rank}</div></div><div class="stat"><div class="label">Бали</div><div class="value">${formatPoints(row.points)}</div></div>${seasonTwo?`<div class="stat"><div class="label">Вибивання</div><div class="value">${formatPoints(row.eliminations)}</div></div>`:''}<div class="stat"><div class="label">Ігри</div><div class="value">${row.games}</div></div><div class="stat"><div class="label">Перемоги</div><div class="value">${row.wins}</div></div></div><section class="profile-awards"><h3>Нагороди</h3><div class="profile-awards-list">${profileAwardHTML(row.player.id)}${profileSeasonTwoFinalHTML(row.player.id)}${profileBenefactorAwardHTML(historicalBenefactorPlayer(row.player))}</div></section><div class="panel-title"><h3>Профіль ігор · ${seasonLabel()}</h3><span class="pill">Середнє: ${formatPoints(row.avg)} б.</span></div>${gameHistory}`;
+  root.innerHTML=`<div class="modal-head"><div class="profile-top"><div class="avatar-stack">${avatarHTML(row.player)}${award}</div><div><span class="pill">${seasonLabel()}</span><h2 id="profileHeading">${escapeHtml(row.player.nickname)}</h2><div class="profile-club-title"><span class="fox-club-caption">Клубне звання</span>${foxClubTitleHTML(row.player.id,true)}</div><p>${escapeHtml(row.player.note||'Профіль гравця')}</p></div></div><button class="btn small secondary" onclick="hideProfile()">Закрити</button></div><div class="profile-stats${seasonTwo?' season2':''}"><div class="stat"><div class="label">Місце</div><div class="value">#${rank}</div></div><div class="stat"><div class="label">Бали</div><div class="value">${formatPoints(row.points)}</div></div>${seasonTwo?`<div class="stat"><div class="label">Вибивання</div><div class="value">${formatPoints(row.eliminations)}</div></div>`:''}<div class="stat"><div class="label">Ігри</div><div class="value">${row.games}</div></div><div class="stat"><div class="label">Перемоги</div><div class="value">${row.wins}</div></div></div><section class="profile-awards"><h3>Нагороди</h3><div class="profile-awards-list">${profileAwardHTML(row.player.id)}${profileSeasonTwoFinalHTML(row.player.id)}${profileBenefactorAwardHTML(historicalBenefactorPlayer(row.player))}</div></section><div class="panel-title"><h3>Профіль ігор · ${seasonLabel()}</h3><span class="pill">Середнє: ${formatPoints(row.avg)} б.</span></div>${gameHistory}`;
   window.clubLeague?.enhanceProfile(row);
   modal.classList.add('show');
 }

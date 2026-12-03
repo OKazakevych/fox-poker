@@ -124,3 +124,19 @@ body.club-league.winter-season{
  .club-league .s2-final-row-awards .s2-award-badge:is(.gold,.silver,.bronze){font-size:12px}
  .club-league .s2-final-row-awards .s2-flame-icon{width:16px;height:16px}
 }
+
+/* Club titles are descriptive badges, never a replacement for the season standings. */
+.club-league .fox-club-title{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 7px;
+  line-height:1.1;max-width:100%;border:1px solid #817057;border-radius:7px;
+  background:#3d3327;color:#ffebbe;white-space:nowrap;font-size:11px;font-weight:780;
+}
+.club-league .fox-club-title.is-elite{background:#574025;border-color:#c89858;color:#ffebba}
+.club-league .fox-club-title.is-provisional{border-style:dashed;background:transparent;color:var(--muted)}
+.club-league .fox-title-tail{width:13px;height:13px;color:#ed9a59;flex:0 0 13px}
+.club-league .league-table-awards{flex-wrap:wrap}
+.club-league .profile-club-title{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:6px 0}
+.club-league .fox-club-caption{font-size:11px;color:var(--muted)}
+.club-league .fox-club-title-help{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.5}
+.club-league .fox-club-title-help summary{width:max-content;max-width:100%;cursor:pointer;color:var(--gold)}
+.club-league .fox-club-title-help p{max-width:75ch;margin:6px 0 0}

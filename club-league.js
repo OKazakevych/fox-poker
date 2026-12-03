@@ -34,7 +34,8 @@
   function renderDeck(rows){
     const selected=filterRows(rows);
     el('clubDeckCount').textContent=selected.length+' '+(ui.query?'із '+rows.length+' гравців':'гравців');
-    el('leagueFilterStatus').textContent=ui.query?`Знайдено ${selected.length} із ${rows.length} гравців · місця в сезоні збережені`:`${seasonLabel()} · ${rows.length} гравців · натисни нікнейм або картку, щоб відкрити профіль`;
+    el('leagueFilterStatus').textContent=ui.query?`Знайдено ${selected.length} із ${rows.length} гравців · місця в сезоні збережені`:`${seasonLabel()} · ${rows.length} гравців · натисни нікнейм, щоб відкрити профіль`;
+    if(el('clubDeck').hidden) return;
     el('clubDeckGrid').innerHTML=selected.length?selected.map(row=>{
       const player=ui.players.get(row.player.id),rank=player?.rank||'—';
       const award=activeSeasonId==='season2'?compactPlayerAwardsHTML(row.player):'';
@@ -99,6 +100,7 @@
   const summary=document.querySelector('.summary');summary?.querySelector('.champion')?.closest('.panel')?.classList.add('league-champion-duplicate');
   const subnav=document.createElement('nav');subnav.className='club-subnav';subnav.setAttribute('aria-label','Розділи покерної ліги');
   subnav.innerHTML='<a href="#leagueStandings" data-league-anchor="leagueStandings">Таблиця сезону</a><a href="#clubDeck" data-league-anchor="clubDeck">Клубна колода</a><a href="#leagueRecordsSection" data-league-anchor="leagueRecordsSection">Рекорди</a><a href="#recentResultsSection" data-league-anchor="recentResultsSection">Історія ігор</a>';
+  if(el('clubDeck').hidden) subnav.querySelector('[data-league-anchor="clubDeck"]')?.remove();
   const seasonBar=document.createElement('div');seasonBar.className='league-season-bar';
   const seasonSwitcher=document.querySelector('.season-switcher');seasonSwitcher.before(seasonBar);seasonBar.append(seasonSwitcher,subnav);
   ['clubDeck','leagueRecordsSection','recentResultsSection'].forEach(id=>el(id).tabIndex=-1);
